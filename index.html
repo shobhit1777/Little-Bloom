@@ -389,6 +389,140 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   }
 }
 
+
+/* Mobile/browser fix: show a normal rectangular invitation immediately.
+   The envelope's triangular flap must never sit over the invitation text. */
+#modal.open{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:16px 4vw max(22px,env(safe-area-inset-bottom))!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#modal.open .stage{
+  display:block!important;
+  width:min(620px,92vw)!important;
+  max-width:92vw!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0 auto!important;
+  flex:0 0 auto!important;
+}
+#modal.open .stage>.env,
+#modal.open .stage>.env *{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#modal.open .stage>.card,
+#modal.rise .stage>.card{
+  display:block!important;
+  position:relative!important;
+  z-index:100!important;
+  width:100%!important;
+  max-width:620px!important;
+  max-height:none!important;
+  height:auto!important;
+  box-sizing:border-box!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  transform:none!important;
+  padding:28px 30px 28px!important;
+}
+#modal.open .stage>.card p{
+  max-width:100%!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+}
+#modal.open .stage>.card .det{
+  width:100%!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+}
+@media(max-width:700px){
+  #modal.open{
+    padding:12px 4vw max(20px,env(safe-area-inset-bottom))!important;
+  }
+  #modal.open .stage{
+    width:92vw!important;
+    max-width:92vw!important;
+  }
+  #modal.open .stage>.card{
+    width:100%!important;
+    max-width:100%!important;
+    padding:24px 20px 24px!important;
+    border-radius:16px!important;
+  }
+  #modal.open .stage>.card h2{
+    font-size:clamp(21px,5.5vw,27px)!important;
+    line-height:1.25!important;
+  }
+  #modal.open .stage>.card p{
+    font-size:clamp(14px,3.9vw,16px)!important;
+    line-height:1.6!important;
+    text-align:center!important;
+  }
+  #modal.open .stage>.card .det{
+    margin-top:16px!important;
+    padding:16px 14px!important;
+  }
+}
+
+
+/* Rectangular invitation reveal — no envelope, flap, pocket, or seal animation. */
+#modal .stage{
+  display:block!important;
+  width:min(620px,92vw)!important;
+  max-width:92vw!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:0 auto!important;
+}
+#modal .stage>.env{display:none!important}
+#modal .stage>.card{
+  display:block!important;
+  position:relative!important;
+  z-index:100!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:620px!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+  transform:translateY(24px) scale(.94)!important;
+  transform-origin:center center!important;
+  transition:opacity .38s ease,transform .48s cubic-bezier(.2,.85,.25,1),visibility .38s!important;
+}
+#modal.open .stage>.card{
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  transform:translateY(0) scale(1)!important;
+}
+#modal.rise .stage>.card{
+  opacity:1!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  transform:translateY(0) scale(1)!important;
+}
+#modal.open .stage>.env,
+#modal.open .stage>.env *{display:none!important}
+@media(max-width:700px){
+  #modal{align-items:flex-start!important;justify-content:center!important;overflow-y:auto!important;padding:12px 4vw max(20px,env(safe-area-inset-bottom))!important}
+  #modal .stage{width:92vw!important;max-width:92vw!important}
+  #modal .stage>.card{padding:24px 20px!important;border-radius:16px!important}
+}
+
 </style>
 </head>
 <body>
@@ -398,17 +532,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="controls">
   <button class="btn" id="replayBtn">↻ Replay Bloom</button>
   <button class="btn" id="wireBtn">◈ Wireframe Overlay</button>
-  <button class="btn" id="letterBtn">✉ Open Letter</button>
+  <button class="btn" id="letterBtn">✦ View Invitation</button>
 </div>
 
-<button class="envelope-trigger" id="envBtn" aria-label="Open the letter">
-  <span class="wax">ॐ</span>
-  <span><strong>A Letter For You</strong><em>Tap to break the seal</em></span>
+<button class="envelope-trigger" id="envBtn" aria-label="View the invitation">
+  <span class="wax">✦</span>
+  <span><strong>Your Invitation</strong><em>Tap to view</em></span>
 </button>
 
 <div class="modal" id="modal">
   <div class="stage">
-    <div class="env"><div class="env-back"></div><div class="flap"></div><div class="pocket"></div><div class="seal">ॐ</div></div>
     <div class="card">
       <div class="orn">✦ ॐ ✦</div>
       <div class="sub">A Sacred Invitation</div>
@@ -718,17 +851,20 @@ requestAnimationFrame(frame);
 
 /* ---- UI ---- */
 let tm=[];
-const seq=(a,b)=>{tm.forEach(clearTimeout);tm=[setTimeout(()=>modal.classList.add('flap'),a),setTimeout(()=>modal.classList.add('rise'),b)];};
 function openLetter(){
+  tm.forEach(clearTimeout);
   modal.classList.remove('flap','rise');
   modal.classList.add('open');
   const card=modal.querySelector('.card');
   if(card) card.scrollTop=0;
   modal.scrollTop=0;
-  seq(700,1650);
+  requestAnimationFrame(()=>modal.classList.add('rise'));
 }
 function closeLetter(){tm.forEach(clearTimeout);modal.classList.remove('open','flap','rise');}
-function replayLetter(){modal.classList.remove('flap','rise');seq(550,1450);}
+function replayLetter(){
+  modal.classList.remove('rise');
+  requestAnimationFrame(()=>modal.classList.add('rise'));
+}
 envBtn.onclick=$('letterBtn').onclick=openLetter;
 modal.addEventListener('click',e=>{if(e.target===modal)closeLetter();});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeLetter();});
