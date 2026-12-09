@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lilies, Roses &amp; Baby's Breath — A Temple Invitation</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#040407;color:#f4efe6;font-family:Georgia,serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#err{display:none;position:fixed;z-index:99;left:12px;right:12px;top:12px;padding:10px 14px;background:#4a0f1c;border:1px solid #ff6b86;border-radius:8px;font:12px 'Courier New',monospace;color:#ffd5dc;white-space:pre-wrap}
+.hud{position:fixed;top:22px;left:26px;z-index:10;pointer-events:none;font-family:'Courier New',monospace}
+.hud .tag{font-size:11px;letter-spacing:2.5px;color:rgba(255,195,215,.7)}
+.hud .status{margin-top:6px;font-size:12px;color:rgba(255,255,255,.5)}
+.controls{position:fixed;bottom:24px;left:26px;z-index:10;display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:rgba(255,255,255,.06);border:1px solid rgba(255,192,214,.28);color:#fce8ef;padding:8px 15px;border-radius:999px;font:12px 'Courier New',monospace;cursor:pointer;backdrop-filter:blur(8px);transition:.25s}
+.btn:hover{background:rgba(255,182,206,.18);border-color:rgba(255,192,214,.65)}
+.envelope-trigger{position:fixed;bottom:26px;right:30px;z-index:15;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(52,32,40,.92),rgba(24,16,21,.94));border:1px solid rgba(235,193,128,.5);box-shadow:0 12px 35px #000a,0 0 24px rgba(255,183,206,.2);padding:11px 20px;border-radius:16px;cursor:pointer;color:inherit;font-family:inherit;opacity:0;transform:translateY(24px) scale(.95);pointer-events:none;transition:opacity .8s,transform .8s cubic-bezier(.22,1,.36,1),box-shadow .3s}
+.envelope-trigger.visible{opacity:1;transform:none;pointer-events:auto;animation:pulse 2.8s 1s infinite}
+.envelope-trigger.visible:hover{transform:translateY(-3px) scale(1.03)}
+@keyframes pulse{50%{box-shadow:0 12px 35px #000a,0 0 38px rgba(255,200,150,.45)}}
+.wax{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3c87b,#a96d22);display:grid;place-items:center;color:#241406;font-size:16px;box-shadow:inset 0 2px 4px #fff7,0 4px 10px #0008}
+.envelope-trigger strong{display:block;font-size:14px;color:#f9e8c8;text-align:left}
+.envelope-trigger em{font:11px 'Courier New',monospace;color:rgba(249,232,200,.68);font-style:normal}
+
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(4,3,7,.8);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .45s}
+.modal.open{opacity:1;pointer-events:auto}
+.stage{display:grid;place-items:center;width:min(450px,100%);margin:auto}
+.stage>*{grid-area:1/1}
+.env{position:relative;width:min(340px,100%);height:220px;z-index:2;perspective:900px;opacity:0;transform:translateY(30px) scale(.85);transition:opacity .6s,transform .7s cubic-bezier(.2,.9,.25,1);filter:drop-shadow(0 24px 40px #000b)}
+.modal.open .env{opacity:1;transform:none}
+.modal.rise .env{opacity:0;transform:translateY(170px) scale(.9);transition-duration:.8s}
+.env-back,.pocket,.flap{position:absolute;left:0;right:0}
+.env-back{inset:0;border-radius:10px;background:linear-gradient(160deg,#e8bfca,#cf8fa4)}
+.pocket{inset:0;border-radius:10px;z-index:2;background:linear-gradient(160deg,#f7dde3,#e0a6b6);clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
+.flap{top:0;height:54%;z-index:3;transform-origin:top;background:linear-gradient(#f0cbd5,#d395a8);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:10px 10px 0 0}
+.modal.flap .flap{animation:fl .85s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes fl{0%{transform:rotateX(0);z-index:3}49%{z-index:3}50%{z-index:1}100%{transform:rotateX(180deg);z-index:1}}
+.seal{position:absolute;left:50%;top:54%;z-index:4;width:40px;height:40px;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f3c87b,#a96d22);color:#2b1706;box-shadow:0 4px 10px #0007,inset 0 2px 3px #fff7;transition:.5s}
+.modal.flap .seal{opacity:0;transform:translate(-50%,-90%) scale(1.7) rotate(25deg)}
+.card{z-index:3;width:100%;background:radial-gradient(circle at top,#fffdf9,#f7efe2 65%,#efe2ce);color:#3a2618;border:1.5px solid #d4af6a;border-radius:18px;padding:32px 28px 24px;text-align:center;box-shadow:0 30px 80px #000c,inset 0 0 0 5px rgba(212,175,106,.18),0 0 60px rgba(255,175,205,.2);opacity:0;pointer-events:none;transform:translateY(90px) scale(.5);transition:opacity .6s .15s,transform .95s cubic-bezier(.2,.9,.25,1)}
+.modal.rise .card{opacity:1;pointer-events:auto;transform:none}
+.orn{font-size:22px;color:#b88428;letter-spacing:6px;margin-bottom:6px}
+.sub{font:11px 'Courier New',monospace;letter-spacing:2.5px;text-transform:uppercase;color:#9c6b25;margin-bottom:8px}
+.card h2{font-size:25px;font-weight:normal;color:#4a2511;line-height:1.25;margin-bottom:12px}
+.rule{width:90px;height:1.5px;background:linear-gradient(90deg,transparent,#c4933f,transparent);margin:0 auto 14px}
+.card p{font-size:15px;line-height:1.65;color:#523928;margin-bottom:16px;font-style:italic}
+.det{background:rgba(212,175,106,.15);border:1px solid rgba(184,132,40,.32);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.9;text-align:left;color:#3f2817}
+.det b{color:#7d4816;font-weight:normal;font-variant:small-caps;letter-spacing:1px}
+.ph{border-bottom:1.5px dashed #b88428;background:rgba(255,236,190,.5);padding:0 4px;border-radius:3px;outline:none;cursor:text}
+.ph:focus{background:rgba(255,226,150,.7)}
+.hint{font:10px 'Courier New',monospace;color:#9c7a4a;margin-bottom:12px}
+.acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.cb{padding:9px 18px;border-radius:999px;font:13px Georgia,serif;cursor:pointer;border:1px solid #b88428;background:transparent;color:#6b4423;transition:.25s}
+.cb:hover{background:rgba(184,132,40,.14)}
+.cb.pri{background:linear-gradient(135deg,#c58f36,#9e6b1d);color:#fffaf0}
+.cb.pri:hover{filter:brightness(1.1)}
+
+/* Responsive layout overrides — intentionally placed after all base styles. */
+@media(max-width:700px){
+  html,body{min-height:100%;overflow:hidden}
+  .controls{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .btn{min-width:0;padding:11px 6px;font-size:10px;white-space:nowrap;text-align:center;touch-action:manipulation}
+  .envelope-trigger{right:12px;bottom:calc(62px + env(safe-area-inset-bottom));padding:9px 13px;gap:9px;border-radius:13px;max-width:calc(100vw - 24px)}
+  .wax{width:30px;height:30px;flex:0 0 30px}
+  .envelope-trigger strong{font-size:12px}
+  .envelope-trigger em{font-size:9px}
+  .modal{display:flex;align-items:center;justify-content:center;padding:12px 10px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .stage{width:min(450px,100%);min-height:0;flex:0 0 auto;margin:auto}
+  .env{width:min(300px,82vw);height:190px}
+  .card{width:100%;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(20px,5vw,29px) clamp(16px,5vw,25px) 20px;border-radius:15px}
+  .orn{font-size:19px;margin-bottom:5px}
+  .sub{font-size:10px;letter-spacing:2px}
+  .card h2{font-size:clamp(21px,6vw,25px);margin-bottom:10px}
+  .card p{font-size:clamp(14px,3.8vw,15px);line-height:1.55;margin-bottom:13px}
+  .det{font-size:13px;line-height:1.7;padding:11px 12px;margin-bottom:12px;text-align:left;overflow-wrap:anywhere}
+  .hint{font-size:9px;margin-bottom:10px}
+  .acts{gap:7px}
+  .cb{min-height:42px;padding:10px 13px;font-size:13px;touch-action:manipulation}
+}
+@media(max-width:390px){
+  .controls{gap:5px;left:7px;right:7px}
+  .btn{font-size:9px;padding:10px 3px}
+  .envelope-trigger{bottom:calc(59px + env(safe-area-inset-bottom))}
+  .card{padding:19px 14px 17px}
+  .det{font-size:12px}
+  .cb{font-size:12px;padding:9px 11px}
+}
+@media(max-height:620px) and (max-width:700px){
+  .modal{align-items:flex-start}
+  .stage{margin:auto}
+  .card{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding-top:16px;padding-bottom:14px}
+  .orn{font-size:16px}.card h2{font-size:20px;margin-bottom:7px}
+  .card p{font-size:13px;line-height:1.45;margin-bottom:9px}
+  .det{padding:8px 10px;line-height:1.55;margin-bottom:8px}
+  .hint{margin-bottom:7px}
+}
+
+/* Final letter-width fix: keep the invitation broad and readable on phones. */
+.modal{box-sizing:border-box}
+.stage{width:min(760px,94vw)!important;max-width:94vw!important}
+.card{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:760px!important;
+  padding:clamp(22px,4vw,38px) clamp(22px,5vw,48px) 28px!important;
+  text-align:center;
+}
+.card p,.det{max-width:100%;overflow-wrap:break-word;word-break:normal}
+.det{text-align:left;padding:14px 18px;font-size:clamp(14px,1.8vw,16px);line-height:1.8}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+@media(max-width:700px){
+  .modal{padding-left:3vw!important;padding-right:3vw!important}
+  .stage{width:94vw!important;max-width:94vw!important}
+  .card{
+    width:100%!important;
+    max-width:94vw!important;
+    padding:22px 20px 20px!important;
+    max-height:calc(100dvh - 24px)!important;
+  }
+  .card h2{font-size:clamp(22px,5vw,27px)!important}
+  .card p{font-size:clamp(14px,3.6vw,16px)!important;line-height:1.65!important}
+  .det{font-size:clamp(13px,3.3vw,15px)!important;line-height:1.75!important;padding:12px 14px!important}
+}
+@media(max-width:390px){
+  .stage,.card{width:94vw!important;max-width:94vw!important}
+  .card{padding:19px 16px 18px!important}
+}
+
+
+/* Final visibility fix: once the envelope opens, remove it from the layout.
+   Let the complete invitation occupy its own scrollable modal area. */
+#modal{
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:clamp(12px,3vh,28px) 3vw!important;
+  -webkit-overflow-scrolling:touch;
+}
+#modal .stage{
+  display:block!important;
+  width:min(760px,94vw)!important;
+  max-width:94vw!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:auto!important;
+  flex:0 0 auto!important;
+}
+#modal .stage>.env{display:none!important}
+#modal .stage>.card{
+  display:block!important;
+  position:relative!important;
+  inset:auto!important;
+  width:100%!important;
+  max-width:760px!important;
+  max-height:none!important;
+  height:auto!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transform:translateY(18px)!important;
+  transition:opacity .6s .1s,transform .6s ease!important;
+}
+#modal.rise .stage>.card{
+  opacity:1!important;
+  pointer-events:auto!important;
+  transform:none!important;
+}
+@media(max-width:700px){
+  #modal{padding:12px 3vw max(18px,env(safe-area-inset-bottom))!important}
+  #modal .stage{width:94vw!important;max-width:94vw!important}
+  #modal .stage>.card{
+    width:100%!important;
+    max-width:94vw!important;
+    padding:22px 19px 22px!important;
+    border-radius:15px!important;
+  }
+  #modal .card h2{font-size:clamp(21px,5.2vw,27px)!important}
+  #modal .card p{font-size:15px!important;line-height:1.65!important}
+  #modal .det{font-size:14px!important;line-height:1.8!important}
+}
+
+
+/* Keep the action choices completely clear of the envelope artwork. */
+#modal.rise .stage > .env,
+#modal.flap.rise .stage > .env{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#modal.rise .stage > .card{
+  isolation:isolate!important;
+  position:relative!important;
+  z-index:20!important;
+  padding-bottom:30px!important;
+}
+#modal.rise .stage > .card .acts{
+  position:relative!important;
+  z-index:30!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  margin:18px auto 0!important;
+  padding:14px 8px 8px!important;
+  background:linear-gradient(to bottom,rgba(247,239,226,0),rgba(247,239,226,.98) 22%)!important;
+  border-radius:12px!important;
+}
+#modal.rise .stage > .card .acts .cb{
+  position:relative!important;
+  z-index:31!important;
+  flex:0 1 auto!important;
+  min-height:44px!important;
+  padding:11px 18px!important;
+  white-space:normal!important;
+  line-height:1.25!important;
+}
+@media(max-width:520px){
+  #modal.rise .stage > .card .acts{
+    display:grid!important;
+    grid-template-columns:1fr!important;
+    gap:9px!important;
+    padding:14px 4px 8px!important;
+  }
+  #modal.rise .stage > .card .acts .cb{
+    width:100%!important;
+    min-height:46px!important;
+    font-size:14px!important;
+  }
+}
+
+
+/* Narrower invitation panel with a dedicated, fully visible options area. */
+#modal{
+  align-items:flex-start!important;
+  justify-content:center!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:16px 12px max(22px,env(safe-area-inset-bottom))!important;
+}
+#modal .stage{
+  width:min(560px,84vw)!important;
+  max-width:84vw!important;
+  margin:0 auto!important;
+  flex:0 0 auto!important;
+}
+#modal .stage>.card{
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:560px!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow:visible!important;
+  padding:28px 28px 24px!important;
+}
+#modal.rise .stage>.card .acts{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  width:100%!important;
+  gap:9px!important;
+  margin:16px auto 0!important;
+  padding:10px 0 0!important;
+  background:none!important;
+}
+#modal.rise .stage>.card .acts .cb{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:44px!important;
+  white-space:normal!important;
+  margin:0!important;
+}
+@media(max-width:700px){
+  #modal{padding:10px 8px max(18px,env(safe-area-inset-bottom))!important}
+  #modal .stage{width:84vw!important;max-width:84vw!important}
+  #modal .stage>.card{
+    width:100%!important;
+    max-width:100%!important;
+    padding:20px 17px 20px!important;
+  }
+  #modal .stage>.card .orn{font-size:18px!important}
+  #modal .stage>.card .sub{font-size:9px!important;letter-spacing:1.6px!important}
+  #modal .stage>.card h2{font-size:clamp(19px,4.8vw,24px)!important;line-height:1.25!important}
+  #modal .stage>.card p{font-size:14px!important;line-height:1.55!important}
+  #modal .stage>.card .det{font-size:13px!important;line-height:1.65!important;padding:10px 11px!important}
+  #modal.rise .stage>.card .acts .cb{font-size:13px!important;padding:10px 12px!important}
+}
+
+
+/* Make the temple and date details fully visible above the floral artwork. */
+#modal.rise .stage > .env,
+#modal.rise .stage > .env *{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#modal.rise .stage{
+  width:min(620px,92vw)!important;
+  max-width:92vw!important;
+}
+#modal.rise .stage > .card{
+  width:100%!important;
+  max-width:620px!important;
+  position:relative!important;
+  z-index:50!important;
+  padding:30px 34px 30px!important;
+  overflow:visible!important;
+}
+#modal.rise .stage > .card .det{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  gap:12px!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  padding:20px 22px!important;
+  margin:18px auto 0!important;
+  font-size:16px!important;
+  line-height:1.7!important;
+  overflow:visible!important;
+}
+#modal.rise .stage > .card .det > div{
+  display:grid!important;
+  grid-template-columns:112px minmax(0,1fr)!important;
+  align-items:start!important;
+  column-gap:10px!important;
+  min-width:0!important;
+}
+#modal.rise .stage > .card .det b{
+  white-space:nowrap!important;
+}
+#modal.rise .stage > .card .det .ph{
+  display:inline-block!important;
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+@media(max-width:700px){
+  #modal.rise .stage{width:92vw!important;max-width:92vw!important}
+  #modal.rise .stage > .card{
+    width:100%!important;
+    max-width:100%!important;
+    padding:22px 18px 24px!important;
+  }
+  #modal.rise .stage > .card .det{
+    padding:17px 14px!important;
+    gap:13px!important;
+    font-size:14px!important;
+    line-height:1.65!important;
+  }
+  #modal.rise .stage > .card .det > div{
+    grid-template-columns:88px minmax(0,1fr)!important;
+    column-gap:7px!important;
+  }
+}
+@media(max-width:370px){
+  #modal.rise .stage > .card .det > div{
+    grid-template-columns:1fr!important;
+    gap:2px!important;
+  }
+}
+
+
+/* On narrow screens, hide the short field labels rather than showing
+   clipped fragments such as the final "E:" from "TIME:". Keep values intact. */
+@media(max-width:700px){
+  #modal.rise .stage > .card .det > div{
+    display:block!important;
+    grid-template-columns:none!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  #modal.rise .stage > .card .det > div > b{
+    display:none!important;
+  }
+  #modal.rise .stage > .card .det .ph{
+    display:block!important;
+    width:100%!important;
+    box-sizing:border-box!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+}
+
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="err"></div>
+
+<div class="controls">
+  <button class="btn" id="replayBtn">↻ Replay Bloom</button>
+  <button class="btn" id="wireBtn">◈ Wireframe Overlay</button>
+  <button class="btn" id="letterBtn">✉ Open Letter</button>
+</div>
+
+<button class="envelope-trigger" id="envBtn" aria-label="Open the letter">
+  <span class="wax">ॐ</span>
+  <span><strong>A Letter For You</strong><em>Tap to break the seal</em></span>
+</button>
+
+<div class="modal" id="modal">
+  <div class="stage">
+    <div class="env"><div class="env-back"></div><div class="flap"></div><div class="pocket"></div><div class="seal">ॐ</div></div>
+    <div class="card">
+      <div class="orn">✦ ॐ ✦</div>
+      <div class="sub">A Sacred Invitation</div>
+      <h2>A temple visit you and me??</h2>
+      <div class="rule"></div>
+      <p>Just like these blossoms opening in quiet grace, I would love for us to share a peaceful morning at the temple to offer prayers, seek blessings, and simply be together.</p>
+      <div class="det">
+        <div><b>Temple:</b> <span class="ph" contenteditable="true" spellcheck="false">Shiv Mandir, Powai</span></div>
+        <div><b>Date &amp; Time:</b> <span class="ph" contenteditable="true" spellcheck="false">WED, 16/12/26, 10:00 AM</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('scene'),ctx=canvas.getContext('2d'),errBox=$('err'),envBtn=$('envBtn'),modal=$('modal');
+function showErr(m){errBox.style.display='block';errBox.textContent='⚠ Runtime error: '+m}
+addEventListener('error',e=>showErr(e.message+(e.lineno?'  (line '+e.lineno+')':'')));
+addEventListener('unhandledrejection',e=>showErr((e.reason&&e.reason.message)||e.reason));
+if(!ctx)showErr('Canvas 2D is not available in this browser.');
+
+const PI=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=t=>1-Math.pow(1-t,3);
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ---- canvas sizing: safe fallbacks if the window reports 0 ---- */
+let W=960,H=640,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth||document.documentElement.clientWidth||960;
+  H=window.innerHeight||document.documentElement.clientHeight||640;
+  canvas.width=Math.max(1,Math.floor(W*DPR));canvas.height=Math.max(1,Math.floor(H*DPR));
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize',resize);
+if(window.visualViewport) window.visualViewport.addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,120));
+resize();
+
+let t0=performance.now(),showWire=false,envShown=false,lastStage=-1;
+
+/* ---- bouquet layout (units: fractions of U) ---- */
+const F=[
+ {k:'lily',ox:0,oy:.64,tilt:.45,lean:0,spin:.2,sz:1.05,ph:0},
+ {k:'lily',ox:-.21,oy:.5,tilt:.6,lean:-.35,spin:.9,sz:.95,ph:1.7},
+ {k:'lily',ox:.21,oy:.52,tilt:.6,lean:.35,spin:.5,sz:.95,ph:3.1},
+ {k:'rose',ox:-.1,oy:.37,tilt:.5,lean:-.15,spin:0,sz:1.3,ph:.6},
+ {k:'rose',ox:.11,oy:.39,tilt:.5,lean:.15,spin:1,sz:1.3,ph:2.2},
+ {k:'rose',ox:-.3,oy:.32,tilt:.7,lean:-.4,spin:2,sz:1.15,ph:4},
+ {k:'rose',ox:.3,oy:.33,tilt:.7,lean:.4,spin:3,sz:1.15,ph:5},
+ {k:'rose',ox:0,oy:.25,tilt:.55,lean:0,spin:.4,sz:1.1,ph:1}
+].sort((a,b)=>b.oy-a.oy);
+
+const R=rng(7);
+const sprigs=Array.from({length:14},(_,i)=>{
+  const a=(i/13*2-1)*.8+(R()-.5)*.1,len=.46+R()*.2+(1-Math.abs(a)/.8)*.08,ex=Math.sin(a)*len,ey=Math.cos(a)*len;
+  return{x0:(R()-.5)*.03,ex,ey,cx:ex*.3+(R()-.5)*.08,cy:ey*.55,
+    br:[.34,.48,.6,.72,.84,.95].map((t,k)=>({t,side:k%2?1:-1,len:.06+R()*.06,
+      fl:Array.from({length:6},(_,q)=>({f:.3+q*.14,off:(R()-.5)*.03,r:2.4+R()*2.2}))}))};
+});
+const dust=Array.from({length:80},()=>({x:R(),y:R(),r:.7+R()*1.7,sp:.01+R()*.02,d:R()*6.28,a:.15+R()*.5,c:R()>.35?'255,215,230':'255,232,185'}));
+const stars=Array.from({length:28},()=>({x:(R()-.5)*.95,y:.12+R()*.8,ph:R()*6.28,sp:1+R()*2}));
+
+/* ---- leaves ---- */
+function leaf(x,y,a,len,wid,gp,tone){
+  if(gp<=0)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(gp,gp);
+  const g=ctx.createLinearGradient(0,0,len,0);
+  g.addColorStop(0,tone?'#16371c':'#1c4223');g.addColorStop(.6,'#2f6636');g.addColorStop(1,'#6aae6c');
+  ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(len*.25,-wid,len*.7,-wid*.9,len,0);ctx.bezierCurveTo(len*.7,wid*.8,len*.25,wid,0,0);
+  ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(len*.5,-wid*.05,len*.95,0);
+  ctx.strokeStyle='rgba(190,235,180,.35)';ctx.lineWidth=1;ctx.stroke();
+  ctx.restore();
+}
+
+/* ---- petal mesh: profile integrated from angle th0 curving by k ---- */
+function petal(o){
+  const g=[],pr=[[o.r0,0]];let r=o.r0,z=0;
+  for(let i=1;i<=o.rings;i++){const th=o.th0-o.k*((i-.5)/o.rings);r+=Math.cos(th)*o.L/o.rings;z+=Math.sin(th)*o.L/o.rings;pr.push([r,z]);}
+  const ca=Math.cos(o.ang),sa=Math.sin(o.ang);
+  for(let i=0;i<=o.rings;i++){
+    const v=i/o.rings,sn=Math.sin(PI*v),row=[];
+    const env=o.lily?Math.sin(Math.pow(v,.7)*PI)*(1-.2*v)+.04:Math.pow(Math.sin(PI*(.1+.85*v)),.55);
+    for(let j=0;j<=o.cols;j++){
+      const u=j/o.cols*2-1,y=u*o.W*env;
+      const x=pr[i][0]-o.wrap*u*u*o.W*.35*sn;
+      const zz=pr[i][1]+o.cup*u*u*sn*o.W*.35+o.ruf*Math.sin(v*8+o.seed+u*3)*v*v*Math.abs(u)*8;
+      row.push({X:x*ca-y*sa,Y:x*sa+y*ca,Z:zz,u:Math.abs(u),v});
+    }
+    g.push(row);
+  }
+  return g;
+}
+function petalColor(lily,fr,u,v){
+  let r,g,b;
+  if(lily){
+    if(v<.2){const t=v/.2;r=218+28*t;g=232-62*t;b=176+20*t;}
+    else{const t=clamp(Math.pow(u,1.3)*.85+clamp((v-.68)/.32)*.4+v*.05);r=238+16*t;g=126+100*t;b=168+68*t;}
+    if(u<.1&&v>.2){g-=16;b-=8;}
+  }else{
+    const t=clamp(v*.62+u*u*.25+fr*.12);r=222+33*t;g=140+90*t;b=164+72*t;
+    if(v<.18){r-=14;g-=24;b-=16;}
+  }
+  return[r,g,b];
+}
+
+/* ---- one flower (lily or rose): wireframe -> shaded petals -> stamens ---- */
+function drawFlower(f,cx,cy,wp,shp,open,T){
+  const lily=f.k==='lily',s=f.sz*U_*(1/800)*(1+.012*Math.sin(T*1.3+f.ph));
+  const op=clamp(open+Math.sin(T*1.3+f.ph)*.03*open);
+  const ct=Math.cos(f.tilt),st=Math.sin(f.tilt),cl=Math.cos(f.lean),sl=Math.sin(f.lean);
+  const xf=(X,Y,Z)=>{let y=Y*ct-Z*st,z=Y*st+Z*ct,x=X*cl+z*sl;z=-X*sl+z*cl;const pp=680/(680-z*s);return{x:cx+x*s*pp,y:cy+y*s*pp,z,px:x,py:y,pp};};
+  const specs=[];
+  if(lily){
+    for(let j=0;j<6;j++){const inn=j%2;specs.push({lily:1,L:inn?112:124,W:inn?36:31,th0:1.45-.7*op,k:-.4+2*op,r0:5,cup:.6,wrap:.12,ruf:.5,ang:j*PI/3+f.spin,seed:j,rings:9,cols:6,fr:inn?.3:.7});}
+  }else{
+    const N=15;
+    for(let k=0;k<N;k++){const fr=k/(N-1);
+      specs.push({lily:0,L:24+36*fr,W:20+26*fr,th0:1.5-.95*fr*op,k:-.9+1.9*fr*op,r0:2+8*fr,cup:1.1,wrap:.9,ruf:.4*fr,ang:k*2.399+f.spin,seed:k,rings:5,cols:6,fr});}
+  }
+  const ps=specs.map(o=>{
+    const g=petal(o).map(row=>row.map(p=>{const q=xf(p.X,p.Y,p.Z);q.u=p.u;q.v=p.v;return q;}));
+    let z=0,n=0;g.forEach(r=>r.forEach(p=>{z+=p.z;n++;}));
+    return{g,o,z:z/n};
+  }).sort((a,b)=>a.z-b.z);
+
+  ps.forEach(({g,o})=>{
+    const rings=o.rings,cols=o.cols,vr=clamp(Math.ceil(rings*wp),1,rings);
+    if(shp>.01){
+      ctx.save();ctx.globalAlpha=shp;
+      for(let ri=0;ri<vr;ri++){
+        const r=lily?vr-1-ri:ri;
+        for(let c=0;c<cols;c++){
+          const a=g[r][c],b=g[r+1][c],d=g[r+1][c+1],e=g[r][c+1];
+          const ax=b.px-a.px,ay=b.py-a.py,az=b.z-a.z,bx=e.px-a.px,by=e.py-a.py,bz=e.z-a.z;
+          const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,nl=Math.hypot(nx,ny,nz)||1;
+          let sh=.55+.6*Math.abs((nx*-.35+ny*-.55+nz*.76)/nl);
+          if(!lily)sh*=.8+.2*clamp(a.v*3);
+          const col=petalColor(lily,o.fr,(a.u+e.u)/2,(a.v+b.v)/2);
+          const cs=`rgb(${clamp(col[0]*sh,0,255)|0},${clamp(col[1]*sh,0,255)|0},${clamp(col[2]*sh,0,255)|0})`;
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.lineTo(e.x,e.y);ctx.closePath();
+          ctx.fillStyle=cs;ctx.fill();ctx.strokeStyle=cs;ctx.lineWidth=.7;ctx.stroke();
+        }
+      }
+      if(lily){
+        ctx.beginPath();for(let r=0;r<=vr;r++){const p=g[r][3];r?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}
+        ctx.strokeStyle='rgba(190,70,115,.34)';ctx.lineWidth=1.4*s;ctx.stroke();
+        ctx.fillStyle='rgba(140,25,75,.55)';
+        for(let r=2;r<=Math.min(vr,6);r++)for(let c=1;c<cols;c++)if(c!==3&&(r*7+c*13+o.seed*5)%4===0){const p=g[r][c];ctx.beginPath();ctx.arc(p.x,p.y,1.3*s*p.pp,0,PI*2);ctx.fill();}
+      }
+      ctx.restore();
+    }
+    const wa=showWire?.4:clamp(1-shp*.9,0,.85)*Math.min(1,wp*1.4);
+    if(wa>.02){
+      ctx.save();ctx.strokeStyle=`rgba(255,232,240,${wa})`;ctx.lineWidth=.75;
+      for(let r=0;r<=vr;r++){ctx.beginPath();for(let c=0;c<=cols;c++){const p=g[r][c];c?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}ctx.stroke();}
+      for(let c=0;c<=cols;c++){ctx.beginPath();for(let r=0;r<=vr;r++){const p=g[r][c];r?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}ctx.stroke();}
+      ctx.restore();
+    }
+  });
+
+  if(lily){
+    const sp=clamp(wp*1.3)*(.35+.65*op),fil=(a,rr,hh,tall)=>{const pts=[];for(let k=0;k<=6;k++){const t=k/6;pts.push(xf(Math.cos(a)*t*rr*sp,Math.sin(a)*t*rr*sp,8+Math.sin(t*PI*.9)*hh*sp+t*tall*sp));}return pts;};
+    for(let j=0;j<6;j++){
+      const pts=fil(j*PI/3+f.spin+.5,52,34,10),e=pts[6],q=pts[5];
+      ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.strokeStyle='rgba(236,244,214,.9)';ctx.lineWidth=1.2*s;ctx.stroke();
+      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(e.y-q.y,e.x-q.x));
+      ctx.shadowColor='rgba(255,190,80,.9)';ctx.shadowBlur=8*s;
+      ctx.beginPath();ctx.ellipse(0,0,6*s,2.5*s,0,0,PI*2);ctx.fillStyle='#a9481c';ctx.fill();
+      ctx.fillStyle='rgba(255,205,90,.95)';ctx.beginPath();ctx.arc(-2*s,-1*s,1.1*s,0,PI*2);ctx.arc(2*s,.8*s,1*s,0,PI*2);ctx.fill();
+      ctx.restore();
+    }
+    const pp=fil(0,20,60,0),pe=pp[6];
+    ctx.beginPath();pp.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    ctx.strokeStyle='rgba(225,240,190,.95)';ctx.lineWidth=1.8*s;ctx.stroke();
+    ctx.fillStyle='#e58aa8';ctx.beginPath();ctx.arc(pe.x,pe.y,2.6*s,0,PI*2);ctx.fill();
+  }
+  if(shp>.5){
+    for(let k=0;k<(lily?6:3);k++){
+      const p=((T*.22+k/6+f.ph)%1),x=cx+Math.sin(k*5+T*.8+f.ph)*30*p*s,y=cy-p*110*s;
+      ctx.fillStyle=`rgba(255,215,120,${(1-p)*.8*shp})`;ctx.beginPath();ctx.arc(x,y,1.6*s+.4,0,PI*2);ctx.fill();
+    }
+  }
+}
+
+let U_=800;
+function draw(now){
+  if(!W||!H||canvas.width<2)resize();
+  const T=(now-t0)/1000,U=Math.min(H,W*1.3),u=U/800,Bx=W/2,By=H*.93;U_=U;
+
+  /* atmosphere */
+  let g=ctx.createRadialGradient(Bx,H*.5,20,Bx,H*.5,Math.max(W,H)*.75);
+  g.addColorStop(0,'#1e101c');g.addColorStop(.55,'#0c0710');g.addColorStop(1,'#040407');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const bl=ease(clamp((T-6)/5));
+  if(bl>0){g=ctx.createRadialGradient(Bx,By-.5*U,10,Bx,By-.5*U,.6*U);g.addColorStop(0,`rgba(255,160,200,${.18*bl})`);g.addColorStop(1,'rgba(255,160,200,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+
+  /* baby's breath sprigs (back layer) */
+  const bb=[];
+  sprigs.forEach((s,si)=>{
+    const p=ease(clamp((T-.4-si*.1)/3.2));if(p<=0)return;
+    const sw=Math.sin(T*1.1+si)*5*u*p,bt=clamp((T-1.6-si*.1)/3.2);
+    const P=t=>{const i=1-t;return[Bx+(i*i*s.x0+2*i*t*s.cx+t*t*s.ex)*U+sw*t*t,By-(2*i*t*s.cy+t*t*s.ey)*U];};
+    ctx.beginPath();const n=Math.max(1,Math.floor(30*p));
+    for(let i=0;i<=n;i++){const q=P(i/30);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}
+    ctx.strokeStyle='#5b9358';ctx.lineWidth=1.6*u+.3;ctx.lineCap='round';ctx.stroke();
+    s.br.forEach(b=>{
+      const ta=b.t*.9;if(p<ta)return;
+      const gg=ease(clamp(bt*1.7-b.t*.7));if(gg<=0)return;
+      const a0=P(ta),a1=P(ta+.02),ang=Math.atan2(a1[1]-a0[1],a1[0]-a0[0])+b.side*.75,len=b.len*U*gg;
+      const ex=a0[0]+Math.cos(ang)*len,ey=a0[1]+Math.sin(ang)*len;
+      ctx.beginPath();ctx.moveTo(a0[0],a0[1]);ctx.lineTo(ex,ey);ctx.strokeStyle='#6fa56b';ctx.lineWidth=1*u+.2;ctx.stroke();
+      b.fl.forEach(fl=>{bb.push([a0[0]+(ex-a0[0])*fl.f-Math.sin(ang)*fl.off*U*gg,a0[1]+(ey-a0[1])*fl.f+Math.cos(ang)*fl.off*U*gg,fl.r*u*1.15*gg]);});
+    });
+  });
+  ctx.fillStyle='rgba(255,251,242,.96)';ctx.beginPath();
+  bb.forEach(([x,y,r])=>{for(let k=0;k<5;k++){const a=k*1.2566+x,px=x+Math.cos(a)*r*.62,py=y+Math.sin(a)*r*.62;ctx.moveTo(px+r*.55,py);ctx.arc(px,py,r*.55,0,PI*2);}});
+  ctx.fill();
+  ctx.fillStyle='#e6d584';ctx.beginPath();
+  bb.forEach(([x,y,r])=>{ctx.moveTo(x+r*.28,y);ctx.arc(x,y,r*.28,0,PI*2);});ctx.fill();
+
+  /* lush foliage fanning from the wrap */
+  for(let i=0;i<10;i++){
+    const side=(i/9)*2-1,ang=-PI/2+side*1.15+Math.sin(i*3.1)*.12+Math.sin(T*1.2+i)*.03,L=(.17+.09*Math.abs(Math.sin(i*1.7)))*U;
+    leaf(Bx+side*.03*U,By-.1*U,ang,L,L*.2,ease(clamp((T-.2-i*.1)/2.6)),i%2);
+  }
+
+  /* stems + leaves */
+  const heads=[];
+  F.forEach((f,i)=>{
+    const sp=ease(clamp((T-.1-i*.14)/3.3)),bx=Bx+f.ox*.1*U,hx=Bx+f.ox*U,hy=By-f.oy*U,cx0=bx+(hx-bx)*.15,cy0=By-(By-hy)*.55;
+    const sw=Math.sin(T*1.2+f.ph)*5*u*sp;
+    const P=t=>{const k=1-t;return[k*k*bx+2*k*t*cx0+t*t*hx+sw*t*t,k*k*By+2*k*t*cy0+t*t*hy];};
+    heads[i]={x:hx+sw,y:hy,sp};
+    if(sp<=0)return;
+    const gr=ctx.createLinearGradient(bx,By,hx,hy);gr.addColorStop(0,'#132a17');gr.addColorStop(.5,'#2b5932');gr.addColorStop(1,'#4d8a52');
+    ctx.beginPath();const n=Math.max(1,Math.floor(30*sp));
+    for(let k=0;k<=n;k++){const q=P(k/30);k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}
+    ctx.strokeStyle=gr;ctx.lineWidth=(f.k==='lily'?5:4)*u+.5;ctx.lineCap='round';ctx.stroke();
+    ctx.strokeStyle='rgba(185,240,185,.22)';ctx.lineWidth=1.3*u;ctx.stroke();
+    const lt=f.k==='lily'?[.2,.38,.55]:[.25,.42,.6];
+    lt.forEach((t,li)=>{
+      const lp=ease(clamp((sp-t)*3.5));if(lp<=0)return;
+      const a=P(t),b=P(t+.02),side=li%2?1:-1,ang=Math.atan2(b[1]-a[1],b[0]-a[0])+side*(f.k==='lily'?.55:.95)+Math.sin(T*1.6+li+f.ph)*.04;
+      f.k==='lily'?leaf(a[0],a[1],ang,125*u,13*u,lp,li%2):leaf(a[0],a[1],ang,60*u,25*u,lp,li%2);
+    });
+    if(sp<1||T<3.6){ // young bud at the growing tip so something is always visible
+      const q=P(sp);ctx.fillStyle=sp>.85?'#e9a9bd':'#5c9a5e';ctx.beginPath();ctx.ellipse(q[0],q[1],4*u+1,6.5*u+1.5,-.3,0,PI*2);ctx.fill();
+    }
+  });
+
+  /* satin ribbon + bow */
+  const rp=ease(clamp((T-2.2)/1.6));
+  if(rp>0){
+    ctx.save();ctx.globalAlpha=rp;
+    const rx=Bx,ry=By-.12*U,w=.075*U,ws=Math.sin(T*1.3)*4*u;
+    const rg=ctx.createLinearGradient(0,ry-14*u,0,ry+20*u);rg.addColorStop(0,'#f7c9d8');rg.addColorStop(.5,'#e993b2');rg.addColorStop(1,'#c4627f');
+    ctx.beginPath();ctx.moveTo(rx-w,ry-12*u);ctx.quadraticCurveTo(rx,ry-4*u,rx+w,ry-12*u);ctx.lineTo(rx+w*1.05,ry+14*u);ctx.quadraticCurveTo(rx,ry+24*u,rx-w*1.05,ry+14*u);ctx.closePath();ctx.fillStyle=rg;ctx.fill();
+    const sat=(fn,wd)=>{ctx.beginPath();fn();ctx.lineWidth=wd;ctx.strokeStyle='#d9779b';ctx.stroke();ctx.lineWidth=wd*.3;ctx.strokeStyle='rgba(255,225,235,.7)';ctx.stroke();};
+    sat(()=>{ctx.moveTo(rx,ry+4*u);ctx.bezierCurveTo(rx-80*u,ry-46*u,rx-100*u,ry+22*u,rx-6*u,ry+8*u);},9*u);
+    sat(()=>{ctx.moveTo(rx,ry+4*u);ctx.bezierCurveTo(rx+80*u,ry-46*u,rx+100*u,ry+22*u,rx+6*u,ry+8*u);},9*u);
+    sat(()=>{ctx.moveTo(rx-3*u,ry+8*u);ctx.quadraticCurveTo(rx-34*u,ry+55*u,rx-50*u+ws,ry+96*u);},11*u);
+    sat(()=>{ctx.moveTo(rx+3*u,ry+8*u);ctx.quadraticCurveTo(rx+34*u,ry+55*u,rx+50*u-ws,ry+96*u);},11*u);
+    ctx.fillStyle='#e07f9f';ctx.beginPath();ctx.arc(rx,ry+6*u,9*u,0,PI*2);ctx.fill();
+    ctx.restore();
+  }
+
+  /* blossoms */
+  let allBloom=true;
+  F.forEach((f,i)=>{
+    const h=heads[i];if(!h||h.sp<.98)return;
+    const wp=clamp((T-(3.5+i*.16))/2.6),shp=ease(clamp((T-(5.4+i*.2))/3.2)),open=ease(clamp((T-(5.4+i*.2))/4.2));
+    if(shp<1)allBloom=false;
+    if(wp>0)drawFlower(f,h.x,h.y,wp,shp,open,T);
+  });
+  if(heads.length<F.length||heads.some(h=>!h||h.sp<.98))allBloom=false;
+
+  /* ambient pollen + sparkles */
+  dust.forEach(d=>{
+    const y=((d.y-T*d.sp)%1+1)%1*H,x=d.x*W+Math.sin(T*.6+d.d)*18;
+    ctx.fillStyle=`rgba(${d.c},${d.a*(.6+.4*Math.sin(T*1.5+d.d))})`;ctx.beginPath();ctx.arc(x,y,d.r,0,PI*2);ctx.fill();
+  });
+  if(T>5){
+    const k=ease(clamp((T-5)/4));
+    stars.forEach(s=>{
+      const a=Math.pow(Math.sin(T*s.sp+s.ph)*.5+.5,3)*k,x=Bx+s.x*U,y=By-s.y*U,l=3+9*a;
+      if(a<.05)return;
+      ctx.strokeStyle=`rgba(255,240,225,${a})`;ctx.lineWidth=1;ctx.beginPath();
+      ctx.moveTo(x-l,y);ctx.lineTo(x+l,y);ctx.moveTo(x,y-l);ctx.lineTo(x,y+l);ctx.stroke();
+      ctx.fillStyle=`rgba(255,220,235,${a*.8})`;ctx.beginPath();ctx.arc(x,y,1.3,0,PI*2);ctx.fill();
+    });
+  }
+
+  /* Auto-reveal the letter once the bouquet is in bloom. */
+  if(!envShown&&(allBloom||T>11)&&T>9.5){envShown=true;envBtn.classList.add('visible');}
+}
+
+let errCount=0;
+function frame(now){
+  try{draw(now);}catch(e){if(errCount++<3)showErr((e&&e.stack)||e);}
+  requestAnimationFrame(frame);
+}
+try{draw(performance.now());}catch(e){showErr((e&&e.stack)||e);}
+requestAnimationFrame(frame);
+
+/* ---- UI ---- */
+let tm=[];
+const seq=(a,b)=>{tm.forEach(clearTimeout);tm=[setTimeout(()=>modal.classList.add('flap'),a),setTimeout(()=>modal.classList.add('rise'),b)];};
+function openLetter(){
+  modal.classList.remove('flap','rise');
+  modal.classList.add('open');
+  const card=modal.querySelector('.card');
+  if(card) card.scrollTop=0;
+  modal.scrollTop=0;
+  seq(700,1650);
+}
+function closeLetter(){tm.forEach(clearTimeout);modal.classList.remove('open','flap','rise');}
+function replayLetter(){modal.classList.remove('flap','rise');seq(550,1450);}
+envBtn.onclick=$('letterBtn').onclick=openLetter;
+modal.addEventListener('click',e=>{if(e.target===modal)closeLetter();});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeLetter();});
+$('wireBtn').onclick=()=>{showWire=!showWire;};
+$('replayBtn').onclick=()=>{closeLetter();envBtn.classList.remove('visible');envShown=false;lastStage=-1;t0=performance.now();};
+</script>
+</body>
+</html>
